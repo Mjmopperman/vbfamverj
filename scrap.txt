@@ -1,0 +1,1 @@
+curl -i -X OPTIONS "https://4mfqvhal3tbd4j274qz7ougfka0ccmus.lambda-url.eu-north-1.on.aws/" -H "Origin: https://vbfamverjaar.vercel.app" -H "Access-Control-Request-Method: POST"  -H "Access-Control-Request-Headers: content-type, x-api-key"

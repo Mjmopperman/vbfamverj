@@ -1,0 +1,1 @@
+{"AllowOrigins":["*"],"AllowMethods":["POST"],"AllowHeaders":["content-type","x-api-key"],"MaxAge":3600}

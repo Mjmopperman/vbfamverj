@@ -1,0 +1,328 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Next birthday</title>
+<style>
+  :root {
+    --paper: #eef1f6;
+    --ink: #1b2233;
+    --muted: #5b6579;
+    --leaf: #ffffff;
+    --band: #2f3a8f;
+    --band-ink: #ffffff;
+    --accent: #e8a21a;
+    --line: #cfd6e3;
+    --error: #b3261e;
+    color-scheme: light;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --paper: #141828;
+      --ink: #eef1f8;
+      --muted: #9aa4bb;
+      --leaf: #1d2339;
+      --band: #5967d8;
+      --band-ink: #ffffff;
+      --accent: #f2b84b;
+      --line: #2e3652;
+      --error: #ff8a80;
+      color-scheme: dark;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { height: 100%; }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+    line-height: 1.5;
+    display: grid;
+    place-items: center;
+    padding: 24px 16px;
+  }
+  main { width: 100%; max-width: 440px; }
+
+  .leaf {
+    background: var(--leaf);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    overflow: hidden;
+    box-shadow: 0 1px 0 var(--line), 0 10px 0 -4px var(--leaf), 0 10px 0 -3px var(--line);
+  }
+  .band {
+    background: var(--band);
+    color: var(--band-ink);
+    padding: 14px 24px;
+    font-size: 1.05rem;
+    letter-spacing: .02em;
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .body { padding: 28px 24px 32px; text-align: center; }
+  .day {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: clamp(5.5rem, 28vw, 8rem);
+    line-height: 1;
+    font-weight: 700;
+    margin: 0;
+  }
+  .when { color: var(--muted); margin: 4px 0 20px; }
+  .who {
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.9rem;
+    line-height: 1.2;
+    margin: 0 0 6px;
+    overflow-wrap: anywhere;
+  }
+  .turning { color: var(--muted); margin: 0 0 22px; }
+  .count {
+    display: inline-block;
+    background: var(--accent);
+    color: #1b2233;
+    font-weight: 700;
+    padding: 6px 16px;
+    border-radius: 999px;
+  }
+  .state { padding: 48px 24px; text-align: center; color: var(--muted); }
+  .state.error { color: var(--error); }
+
+  .months { margin-top: 28px; }
+  .months label { display: grid; gap: 4px; font-weight: 700; }
+  select {
+    font: inherit;
+    color: var(--ink);
+    background: var(--leaf);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 10px;
+    width: 100%;
+  }
+  select:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+  .list { list-style: none; margin: 14px 0 0; padding: 0; display: grid; gap: 8px; }
+  .list li {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    background: var(--leaf);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    padding: 10px 14px;
+  }
+  .list .d {
+    flex: none;
+    width: 2.6rem;
+    text-align: center;
+    font-family: Georgia, "Times New Roman", serif;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+  .list .n { flex: 1; overflow-wrap: anywhere; }
+  .list .t { color: var(--muted); font-size: .9rem; white-space: nowrap; }
+
+  details { margin-top: 28px; }
+  summary { cursor: pointer; font-weight: 700; padding: 8px 0; }
+  summary:focus-visible, button:focus-visible, input:focus-visible {
+    outline: 3px solid var(--accent);
+    outline-offset: 2px;
+  }
+  form { display: grid; gap: 14px; padding-top: 8px; }
+  label { display: grid; gap: 4px; font-size: .9rem; color: var(--muted); }
+  input {
+    font: inherit;
+    color: var(--ink);
+    background: var(--leaf);
+    border: 1px solid var(--line);
+    border-radius: 4px;
+    padding: 9px 10px;
+    width: 100%;
+  }
+  .row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  button {
+    font: inherit;
+    font-weight: 700;
+    background: var(--band);
+    color: var(--band-ink);
+    border: 0;
+    border-radius: 4px;
+    padding: 11px 16px;
+    cursor: pointer;
+  }
+  button[disabled] { opacity: .6; cursor: progress; }
+  #msg { min-height: 1.4em; margin: 0; font-size: .95rem; }
+  #msg.error { color: var(--error); }
+</style>
+</head>
+<body>
+<main>
+  <section class="leaf" aria-live="polite" id="card">
+    <div class="state">Loading the next birthday…</div>
+  </section>
+
+  <section class="months" id="months" hidden>
+    <label>Birthdays by month
+      <select id="monthSelect"></select>
+    </label>
+    <ul class="list" id="monthList"></ul>
+  </section>
+
+  <details id="add">
+    <summary>Add a birthday</summary>
+    <form id="addForm">
+      <label>Name
+        <input name="name" required maxlength="100" autocomplete="off">
+      </label>
+      <div class="row">
+        <label>Day
+          <input name="day" type="number" min="1" max="31" required inputmode="numeric">
+        </label>
+        <label>Month
+          <input name="month" type="number" min="1" max="12" required inputmode="numeric">
+        </label>
+        <label>Birth year (optional)
+          <input name="year" type="number" min="1900" max="2100" inputmode="numeric">
+        </label>
+      </div>
+      <label>API key
+        <input name="key" type="password" required autocomplete="off">
+      </label>
+      <button type="submit">Save birthday</button>
+      <p id="msg" role="status"></p>
+    </form>
+  </details>
+</main>
+
+<script>
+  // Paste the two Function URLs printed by setup.ps1 (keep the trailing slash if present).
+  const GET_URL = "https://REPLACE-ME.lambda-url.eu-west-1.on.aws/";
+  const ADD_URL = "https://REPLACE-ME-TOO.lambda-url.eu-west-1.on.aws/";
+
+  const card = document.getElementById("card");
+  const MONTHS = ["January","February","March","April","May","June","July",
+                  "August","September","October","November","December"];
+  const WEEKDAYS = ["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+
+  function el(tag, cls, text) {
+    const e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text !== undefined) e.textContent = text;
+    return e;
+  }
+
+  function showState(text, isError) {
+    card.replaceChildren(el("div", "state" + (isError ? " error" : ""), text));
+  }
+
+  function render(next) {
+    // Parse as local date parts so the weekday does not shift with time zones.
+    const [y, m, d] = next.date.split("-").map(Number);
+    const date = new Date(y, m - 1, d);
+
+    const band = el("div", "band");
+    band.append(el("span", "", MONTHS[m - 1]), el("span", "", String(y)));
+
+    const body = el("div", "body");
+    body.append(el("p", "day", String(d)), el("p", "when", WEEKDAYS[date.getDay()]));
+
+    next.people.forEach(p => {
+      body.append(el("p", "who", p.name));
+      if (p.turning !== undefined) body.append(el("p", "turning", "Turning " + p.turning));
+    });
+
+    const n = next.days_until;
+    const label = n === 0 ? "Today" : n === 1 ? "Tomorrow" : "In " + n + " days";
+    body.append(el("span", "count", label));
+
+    card.replaceChildren(band, body);
+  }
+
+  let monthsData = [];
+
+  function showMonth(i) {
+    const list = document.getElementById("monthList");
+    const group = monthsData[i];
+    list.replaceChildren();
+    if (!group) return;
+    group.birthdays.forEach(b => {
+      const li = el("li");
+      li.append(el("span", "d", String(b.day)), el("span", "n", b.name));
+      if (b.turning !== undefined) li.append(el("span", "t", "turns " + b.turning));
+      list.append(li);
+    });
+  }
+
+  function renderMonths(months) {
+    const box = document.getElementById("months");
+    const select = document.getElementById("monthSelect");
+    const previous = select.value;
+    monthsData = months;
+    select.replaceChildren();
+    if (!months.length) { box.hidden = true; return; }
+
+    months.forEach((g, i) => {
+      const o = el("option", "", MONTHS[g.month - 1] + " " + g.year + " (" + g.birthdays.length + ")");
+      o.value = g.year + "-" + g.month;
+      select.append(o);
+    });
+    const keep = months.findIndex(g => (g.year + "-" + g.month) === previous);
+    select.selectedIndex = keep >= 0 ? keep : 0;
+    showMonth(select.selectedIndex);
+    box.hidden = false;
+  }
+
+  document.getElementById("monthSelect").addEventListener("change", (ev) => {
+    showMonth(ev.target.selectedIndex);
+  });
+
+  async function load() {
+    try {
+      const res = await fetch(GET_URL, { cache: "no-store" });
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const data = await res.json();
+      if (!data.next) showState("No birthdays saved yet. Add one below.");
+      else render(data.next);
+      renderMonths(data.months || []);
+    } catch (err) {
+      showState("Could not load birthdays. Check GET_URL and the function's CORS settings.", true);
+    }
+  }
+
+  document.getElementById("addForm").addEventListener("submit", async (ev) => {
+    ev.preventDefault();
+    const f = ev.target, msg = document.getElementById("msg"), btn = f.querySelector("button");
+    const payload = {
+      name: f.name.value.trim(),
+      day: Number(f.day.value),
+      month: Number(f.month.value),
+    };
+    if (f.year.value) payload.year = Number(f.year.value);
+
+    btn.disabled = true;
+    msg.className = "";
+    msg.textContent = "Saving…";
+    try {
+      const res = await fetch(ADD_URL, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-api-key": f.key.value },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || "HTTP " + res.status);
+      msg.textContent = "Saved " + data.names.join(", ") + ".";
+      f.name.value = f.day.value = f.month.value = f.year.value = "";
+      load();
+    } catch (err) {
+      msg.className = "error";
+      msg.textContent = "Not saved: " + err.message;
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  load();
+</script>
+</body>
+</html>
